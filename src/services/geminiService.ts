@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
+import { retry } from "../utils/retry.js";
 import type { PaletteResponse } from "../types/palette.js";
 
 const apiKey = process.env.GEMINI_API_KEY;
@@ -13,37 +14,39 @@ export const ai = new GoogleGenAI({ apiKey });
 export const generatePaletteWithGemini = async (
   prompt: string,
 ): Promise<PaletteResponse> => {
-  const response = await ai.models.generateContent({
-    model: "gemini-3.5-flash-lite",
-    contents: `Crie uma paleta de cores com base nesta descrição: ${prompt}`,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          description: {
-            type: Type.STRING,
-          },
-          colors: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                name: {
-                  type: Type.STRING,
+  const response = await retry(() =>
+    ai.models.generateContent({
+      model: "gemini-3.5-flash-lite",
+      contents: `Crie uma paleta de cores com base nesta descrição: ${prompt}`,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            description: {
+              type: Type.STRING,
+            },
+            colors: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  name: {
+                    type: Type.STRING,
+                  },
+                  hex: {
+                    type: Type.STRING,
+                  },
                 },
-                hex: {
-                  type: Type.STRING,
-                },
+                required: ["name", "hex"],
               },
-              required: ["name", "hex"],
             },
           },
+          required: ["description", "colors"],
         },
-        required: ["description", "colors"],
       },
-    },
-  });
+    }),
+  );
 
   const result = JSON.parse(response.text ?? "");
 
