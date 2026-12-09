@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { retry } from "../src/utils/retry";
-import { error } from "node:console";
+import { retry } from "../src/utils/retry.js";
 
 test("Deve recuperar a operação após falhas temporárias", async () => {
   let attempts = 0;
@@ -31,7 +30,7 @@ test("Deve recuperar a operação após falhas temporárias", async () => {
 test("Deve interromper a operação diante de erros permanentes", async () => {
   let attempts = 0;
 
-  const permanetError = {
+  const permanentError = {
     status: 401,
     message: "Unauthorized",
   };
@@ -39,13 +38,13 @@ test("Deve interromper a operação diante de erros permanentes", async () => {
   const simulateRequest = async (): Promise<string> => {
     attempts++;
 
-    throw permanetError;
+    throw permanentError;
   };
 
   await assert.rejects(
     () => retry(simulateRequest, { attempts: 3, delay: 10 }),
     (error: unknown) => {
-      assert.strictEqual(error, permanetError);
+      assert.strictEqual(error, permanentError);
 
       return true;
     },
